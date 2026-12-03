@@ -1,3 +1,13 @@
+"""Write extra_trees.json: 6 more false-connection families for the first synthetic batch.
+
+Each family takes four "anchor" words that MPNet selected from a root category
+(extra_root_specs.json / extra_root_scores.json, made by extra_roots.py and
+mpnet.py), and builds one 8-word pool per anchor around an alternate meaning
+(PEACH -> delightful people, PLUM -> ___ JOB, ...). The anchors look like a group
+but are split across four real groups: the red herring. Prints any pool word that
+collides with previously registered words. Run from the repository root.
+"""
+
 import json,random,re
 from pathlib import Path
 D=Path(__file__).parent

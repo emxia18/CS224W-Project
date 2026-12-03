@@ -24,6 +24,11 @@ ConceptNet similarity + a **per-puzzle heterogeneous graph with concept nodes**:
 **198.2 ± 2.5 of 392 validation groups (50.6%), 28.6 of 98 solved.** See
 [`results/thematic_and_hetero.md`](results/thematic_and_hetero.md).
 
+**Standalone notebook:** [`connections_gnn.ipynb`](connections_gnn.ipynb) downloads the data,
+builds every feature, trains and evaluates the final model and the concept-node model in one
+file, with no dependency on this package. Its features are byte-identical to the caches
+here, and it reproduces the recorded results (e.g. the frozen checkpoints' validation scores).
+
 ---
 
 ## What's new (for collaborators)
@@ -120,6 +125,7 @@ dimension works.
 ## Repository layout
 
 ```
+connections_gnn.ipynb           standalone notebook: the full pipeline in one file (submission)
 connections/                    all project code (a Python package)
   paths.py                      shared paths: data/, runs/, model cache
   data/
@@ -395,5 +401,5 @@ puzzle-contextual embeddings (`--contextual-dir`), and a hint curriculum
    use them as features for the per-puzzle concept nodes.
 3. Pop-culture groups (NBA legends, car models, HBO shows) are still mostly
    missed; a local open-weight LLM could write word meanings without an API.
-4. Deliverables: a PyG notebook, a blog post with error analysis, and a demo that
+4. Deliverables: a blog post with error analysis, and a demo that
    takes 16 words and returns 4 groups.

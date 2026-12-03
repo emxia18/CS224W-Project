@@ -1,3 +1,5 @@
+"""Phrase/sense similarity channels, the title-list reader and the synthetic split."""
+
 import json
 from pathlib import Path
 import subprocess

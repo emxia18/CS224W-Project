@@ -28,6 +28,11 @@ PHRASE_MIN, PHRASE_MAX = 3, 5  # puzzle words sharing a partner, for phrase:DIR
 
 
 class SimilarityChannel:
+    """One word-similarity source, loaded from a KIND:DIR spec (see module docstring).
+
+    Call matrix(words) to get the puzzle's 16x16 similarity matrix.
+    """
+
     def __init__(self, spec):
         kind, _, directory = spec.partition(":")
         directory = Path(directory)
@@ -63,7 +68,13 @@ class SimilarityChannel:
         self.spec = spec
 
     def matrix(self, words):
-        """16x16 similarities (diagonal 1): the max within each word-by-word block."""
+        """16x16 float32 similarities for the puzzle words, diagonal set to 1.
+
+        cos/max: best cosine over the two words' vectors (one each for cos);
+        sparse: cosine of sparse rows; phrase: 1 if the pair shares a partner
+        linked to PHRASE_MIN..PHRASE_MAX puzzle words, else 0; puzzle: the
+        stored matrix. Raises KeyError for a word or puzzle the cache lacks.
+        """
         if self.puzzle is not None:
             key = "|".join(words)
             if key not in self.index:

@@ -1,6 +1,6 @@
 """Atomically reserve candidate words/concepts across generator agents.
 
-Usage: python3 'data generation/reserve.py' OWNER proposal.json
+Usage: python3 synthetic_data/reserve.py OWNER proposal.json
 Proposal is {"words": [...], "categories": [canonical semantic keys]}.
 """
 

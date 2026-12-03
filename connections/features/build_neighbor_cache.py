@@ -50,6 +50,11 @@ def form(text):
 
 
 def conceptnet(path, forms):
+    """Puzzle word -> set of ConceptNet terms it shares an English-English edge with.
+
+    forms maps a normalized term (form()) to the puzzle words written that way.
+    Edges in SKIP_RELATIONS are ignored; the relation type is otherwise dropped.
+    """
     neighbors = defaultdict(set)
     with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:
         for line in stream:
@@ -70,6 +75,8 @@ def conceptnet(path, forms):
 
 
 def category_names(entry):
+    """Topical category names of one kaikki.org entry (entry and sense level),
+    minus grammatical/maintenance categories (SKIP_CATEGORY)."""
     names = []
     for item in entry.get("categories", []) or []:
         names.append(item.get("name") if isinstance(item, dict) else item)
@@ -81,6 +88,7 @@ def category_names(entry):
 
 
 def wiktionary(path, forms):
+    """Puzzle word -> set of Wiktionary categories over all its English entries."""
     neighbors = defaultdict(set)
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8", errors="replace") as stream:

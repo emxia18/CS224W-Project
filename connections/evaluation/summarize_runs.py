@@ -18,6 +18,7 @@ from connections.paths import ROOT
 
 
 def fmt(values, digits=3):
+    """"mean ± sample std" (or the single value) as text."""
     values = np.asarray(values, dtype=float)
     if len(values) == 1:
         return f"{values[0]:.{digits}f}"
@@ -28,6 +29,7 @@ VAL_PUZZLES = 98  # summarize_runs rejects runs with --val-limit
 
 
 def row(label, seeds, metrics, decoder, epochs="—", params="—"):
+    """One Markdown table row from a list of metrics.json dicts (one per seed)."""
     groups = [m["mean_correct_groups"] for m in metrics]
     exact = [m["exact_accuracy"] * VAL_PUZZLES for m in metrics]
     return (f"| {label} | {decoder} | {seeds} | {fmt(groups)} | {fmt([VAL_PUZZLES * g for g in groups], 1)} "

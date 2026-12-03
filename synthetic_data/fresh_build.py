@@ -1,3 +1,12 @@
+"""Write fresh_trees.json: 8 false-connection families with globally new words.
+
+Same construction as extra_build.py: root category -> four MPNet-selected anchors
+(fresh_root_scores.json) -> one alternate-meaning 8-word pool per anchor. Asserts
+that no pool word or category key repeats anything in training_registry.json,
+and records the random seed words (from data/processed/train.json) that started
+each family's story. Run from the repository root.
+"""
+
 import json,random
 from pathlib import Path
 D=Path(__file__).parent

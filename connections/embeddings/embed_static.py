@@ -28,6 +28,7 @@ TOKEN = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
 
 def casings(text):
+    """Lookup order for a key: lowercase, Title, UPPER."""
     return (text, text.title(), text.upper())
 
 

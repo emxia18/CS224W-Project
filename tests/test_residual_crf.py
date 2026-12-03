@@ -1,3 +1,5 @@
+"""The CRF partition function and loss, and the residual scorer's initialization."""
+
 import math
 import unittest
 

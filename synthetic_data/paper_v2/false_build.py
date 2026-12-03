@@ -1,3 +1,12 @@
+"""Write false_trees.json: the 15 paper_v2 false-connection families.
+
+For each family: a root category (e.g. TREE PARTS) whose four MPNet-selected
+anchors (false_root_scores.json) form the red herring, and four 8-word pools,
+each built around one anchor's alternate meaning (TRUNK -> LUGGAGE). Asserts
+pools are disjoint and contain exactly one anchor. The final block re-applies an
+editor's repair of one group (ANAGRAMMED ANIMALS) so regeneration keeps it.
+"""
+
 import json
 from pathlib import Path
 D=Path(__file__).parent

@@ -14,7 +14,11 @@ from torch.nn import functional as F
 
 
 class ConceptQuartetGNN(nn.Module):
+    """QuartetGNN + per-puzzle concept nodes (see module docstring)."""
+
     def __init__(self, base, input_dim, n_sources, concept_features, hidden=64, dropout=0.1):
+        """base: a residual QuartetGNN; n_sources: number of concept relation types;
+        concept_features: hetero.concepts.feature_dim(...); hidden: concept width."""
         super().__init__()
         self.base = base
         self.word_in = nn.Linear(input_dim, hidden)
@@ -30,13 +34,20 @@ class ConceptQuartetGNN(nn.Module):
 
     @property
     def residual_scale(self):
+        """The base model's cosine weight a (so train_gnn helpers work unchanged)."""
         return self.base.residual_scale
 
     @property
     def similarity_scales(self):
+        """The base model's per-source weights b_k."""
         return self.base.similarity_scales
 
     def concept_scores(self, x, graph):
+        """One scalar per concept node after word<->concept message passing.
+
+        Messages are degree-normalized sums with one weight matrix per source
+        (relation type), in three hops: word -> concept -> word -> concept.
+        """
         incidence, kind = graph["incidence"], graph["kind"]
         concept_degree = incidence.sum(1, keepdim=True).clamp(min=1)
         word_degree = incidence.sum(0).clamp(min=1).unsqueeze(-1)
@@ -55,6 +66,9 @@ class ConceptQuartetGNN(nn.Module):
         return self.score(self.dropout(concepts)).squeeze(-1)
 
     def forward(self, x, quartet_ids=None, hints=None, word_inputs=None, similarities=None):
+        """Base quartet scores plus the summed score of every concept that links
+        all four words of the quartet. The concept graph travels in
+        word_inputs["concept_graph"] (hetero.concepts.puzzle_concepts)."""
         base_inputs = {k: v for k, v in (word_inputs or {}).items() if k != "concept_graph"} or None
         scores = self.base(x, quartet_ids, hints=hints, word_inputs=base_inputs, similarities=similarities)
         graph = (word_inputs or {}).get("concept_graph")

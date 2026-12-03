@@ -1,3 +1,5 @@
+"""Concept-node graphs, the concept model's initialization, and global-graph edges."""
+
 import json
 from pathlib import Path
 import tempfile

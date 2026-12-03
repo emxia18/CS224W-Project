@@ -22,6 +22,8 @@ from connections.features.word_channels import WordTokenizer
 
 
 def retrieve_candidates(tokenizer, words):
+    """word -> sorted CMUdict words with an identical (stress-free) pronunciation,
+    excluding the word itself."""
     reverse = defaultdict(set)
     for word in tokenizer.dictionary:
         if re.fullmatch(r"[a-z]+(?:'[a-z]+)?", word):

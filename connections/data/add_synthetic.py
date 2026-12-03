@@ -26,6 +26,7 @@ SOURCES = [ROOT / "synthetic_data/paper_v2/puzzles.json", ROOT / "synthetic_data
 
 
 def groups(record):
+    """The record's four answer groups as frozensets of words."""
     return [frozenset(answer["words"]) for answer in record["answers"]]
 
 

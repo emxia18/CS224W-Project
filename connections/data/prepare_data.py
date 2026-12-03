@@ -1,4 +1,10 @@
-"""Validate, chronologically split, and shuffle the Connections dataset."""
+"""Validate, chronologically split, and shuffle the Connections dataset.
+
+Reads data/raw/connections.json (652 puzzles), checks every record, sorts by
+date, shuffles each puzzle's word list with --seed (the raw file lists words in
+answer order, which would leak the solution), and writes the first 456 puzzles
+to train.json, the next 98 to val.json and the last 98 to test.json.
+"""
 
 import argparse
 from collections import Counter

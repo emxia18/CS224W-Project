@@ -43,6 +43,7 @@ WORD_FEATURES = ("spelling_features", "pronunciation_features", "orthographic_fe
 
 
 def load_model(run, input_dim):
+    """Rebuild a train_gnn.py run's QuartetGNN from config.json and best.pt (eval mode)."""
     config = json.loads((run / "config.json").read_text())
     unsupported = [key for key in ("hint_features", "contextual_dir", "keep_pronunciation_qualifiers")
                    if config.get(key)]
@@ -62,6 +63,7 @@ def load_model(run, input_dim):
 
 
 def load_split(config, split, homophone_cache, vectors, mapping):
+    """Load a split with the same word features and similarity matrices the run used."""
     homophones = None
     if config.get("homophone_features"):
         homophones = HomophoneCache(homophone_cache)
@@ -80,16 +82,19 @@ def load_split(config, split, homophone_cache, vectors, mapping):
 
 
 def score(models, puzzles):
+    """Per model, a (puzzles, 1820) array of quartet scores."""
     with torch.no_grad():
         return [np.stack([m(p["x"], word_inputs=p.get("word_inputs"),
                             similarities=p.get("similarities")).numpy() for p in puzzles]) for m in models]
 
 
 def correct(scores, puzzles):
+    """Correct groups per puzzle after exact decoding."""
     return np.array([len(set(decode(s)) & p["positives"]) for s, p in zip(scores, puzzles)])
 
 
 def bootstrap(diff, rng, samples=10000):
+    """95% CI of the summed per-puzzle difference, resampling puzzles."""
     totals = diff[rng.integers(0, len(diff), (samples, len(diff)))].sum(1)
     return [float(np.percentile(totals, 2.5)), float(np.percentile(totals, 97.5))]
 

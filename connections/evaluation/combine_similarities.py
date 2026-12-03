@@ -6,9 +6,11 @@ sum_k a_k * score_k, with the weights a_k fit by the partition-level CRF loss on
 training puzzles (at most a handful of weights, so little room to overfit), then
 decodes exactly. Nothing else is learned.
 
-Channels (name=spec, repeatable --channel):
+Channels (name=spec, repeatable --channel), any kind from
+features/similarity_channels.py, e.g.:
   cos:DIR          cosine from a single-vector cache (embed_data/embed_static layout)
   max:DIR          max cosine over sense pairs from a build_sense_cache.py cache
+  phrase:DIR       shared phrase partners within the puzzle (build_phrase_cache.py)
 
 (Per-word offsets, e.g. from words with many senses looking similar to everything,
 cannot change the decoded partition: every word is in exactly one group, so an
@@ -43,14 +45,17 @@ Q = np.array(QUARTETS)
 
 
 def load_records(path):
+    """Raw puzzle records of one split file."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def quartet_scores(sims):
+    """(1820,) sum of the six pair similarities of every quartet."""
     return sum(sims[Q[:, a], Q[:, b]] for a, b in PAIRS)
 
 
 def gold(record):
+    """The record's four gold quartet indices, in answer order."""
     position = {w: k for k, w in enumerate(record["words"])}
     return [QUARTETS.index(tuple(sorted(position[w] for w in a["words"]))) for a in record["answers"]]
 

@@ -34,6 +34,7 @@ from connections.paths import ROOT
 
 
 def vocabulary(input_dir):
+    """Sorted distinct input words of all three splits, and each split file's SHA-256."""
     words, hashes = set(), {}
     for split in ("train", "val", "test"):
         raw = (input_dir / f"{split}.json").read_bytes()
@@ -44,6 +45,7 @@ def vocabulary(input_dir):
 
 
 def normalized(text):
+    """Lowercase with curly apostrophes made straight."""
     return text.lower().replace("’", "'").replace("‘", "'")
 
 
@@ -76,6 +78,7 @@ def wiktionary_glosses(path, words, limit):
     import re
 
     def key(text):
+        """Match key: lowercase alphanumeric tokens joined by spaces."""
         return " ".join(re.findall(r"[a-z0-9]+", normalized(text).replace("'", "")))
 
     wanted = defaultdict(list)
@@ -98,6 +101,8 @@ def wiktionary_glosses(path, words, limit):
 
 
 def encode_senses(texts, args):
+    """Encode {word: [(label, text), ...]} with a sentence encoder ->
+    {word: [(label, unit vector), ...]}."""
     import torch
     from sentence_transformers import SentenceTransformer
 

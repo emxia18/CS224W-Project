@@ -1,3 +1,5 @@
+"""Exact vs greedy decoding, the cosine baseline, and the no-message-passing control."""
+
 import unittest
 
 import numpy as np

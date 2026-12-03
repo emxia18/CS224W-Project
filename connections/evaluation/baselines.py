@@ -32,6 +32,7 @@ def cosine_sum_scores(x):
 
 
 def summarize(correct, overlaps, seconds):
+    """Aggregate per-puzzle correct-group counts and word overlaps into metrics."""
     correct, overlaps = np.asarray(correct), np.asarray(overlaps)
     return {
         "puzzles": len(correct),
@@ -45,6 +46,7 @@ def summarize(correct, overlaps, seconds):
 
 
 def evaluate_scores(puzzles, decoder):
+    """Cosine-sum baseline with the given decoder ("exact" or "greedy")."""
     correct, overlaps = [], []
     start = time.perf_counter()
     for puzzle in puzzles:

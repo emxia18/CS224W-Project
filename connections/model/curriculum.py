@@ -9,7 +9,12 @@ TASKS = ("triplets", "pairs", "sparse", "full")
 
 
 def task_probabilities(mode, epoch, epochs):
-    """Progressive training ends with the final 20% fully unassisted."""
+    """Sampling weights for TASKS (triplets, pairs, sparse, full) at this epoch.
+
+    mode "none": always unassisted; "fixed": uniform; "progressive": moves from
+    triplet-heavy to pair-heavy to sparse hints, and the final 20% of epochs are
+    fully unassisted.
+    """
     if mode == "none":
         return (0.0, 0.0, 0.0, 1.0)
     if mode == "fixed":
@@ -25,7 +30,12 @@ def task_probabilities(mode, epoch, epochs):
 
 
 def sample_hints(official_groups, task, rng: random.Random, device):
-    """Reveal whole subsets; hidden words have no membership links at all."""
+    """Reveal parts of the gold groups for one training puzzle.
+
+    Returns (hints, revealed): a (16, 16) 0/1 matrix linking revealed words of
+    the same group, and the list of revealed word-index subsets. Hidden words
+    have no membership links at all.
+    """
     groups = [list(group) for group in official_groups]
     if task == "triplets":
         revealed = [rng.sample(group, 3) for group in groups]

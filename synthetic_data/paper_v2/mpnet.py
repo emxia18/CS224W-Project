@@ -1,6 +1,6 @@
 """Score every quartet with cached MPNet; select color-spaced representatives.
 
-Usage: .venv/bin/python 'data generation/paper_v2/mpnet.py' pools.json scores.json
+Usage: .venv/bin/python synthetic_data/paper_v2/mpnet.py pools.json scores.json
 Input: list of {id, words: [eight strings], required: [optional anchors]}.
 """
 
@@ -50,6 +50,7 @@ def rank_quartets(words, embeddings, required=()):
 
 
 def score_pools(pools):
+    """Encode every pool word with the pinned MPNet and rank_quartets each pool."""
     import torch
     from sentence_transformers import SentenceTransformer
     torch.set_num_threads(1)

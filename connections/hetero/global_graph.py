@@ -52,10 +52,13 @@ from connections.paths import ROOT
 
 
 def puzzle_key(words):
+    """Index key for a puzzle's matrix: its words joined by "|" in order."""
     return "|".join(words)
 
 
 def load_graph_inputs(args):
+    """Word list, word -> node id, word features (concatenated caches) and, per
+    --source, word->concept edges for concepts linked to 2..--max-degree words."""
     rows = json.loads((args.word_dir / "word_to_row.json").read_text())
     words = sorted(rows, key=rows.get)
     features = [np.load(args.word_dir / "embeddings.npy")]
@@ -81,6 +84,7 @@ def load_graph_inputs(args):
 
 
 def same_group_edges(puzzles, index):
+    """(2, E) directed word-word edges between members of each gold group."""
     pairs = []
     for record in puzzles:
         for answer in record["answers"]:
@@ -106,6 +110,10 @@ def pair_targets(puzzles, index):
 
 
 class GlobalGNN(nn.Module):
+    """Heterogeneous GNN over the global word/concept graph (HeteroConv of SAGE or
+    GAT per relation). Returns unit word embeddings [input vector, learned part];
+    the learned part starts near zero, so initial cosines equal input cosines."""
+
     def __init__(self, sources, word_dim, hidden=128, layers=2, dropout=0.2, conv="sage"):
         super().__init__()
         self.word_in = nn.Linear(word_dim, hidden)
@@ -125,6 +133,7 @@ class GlobalGNN(nn.Module):
         self.temperature = nn.Parameter(torch.tensor(10.0))
 
     def forward(self, data):
+        """(num_words, word_dim + hidden) unit embeddings for every word node."""
         h = {"word": F.relu(self.word_in(data["word"].x))}
         for name, layer in self.concept_in.items():
             h[name] = F.relu(layer(data[name].x))
@@ -137,6 +146,8 @@ class GlobalGNN(nn.Module):
 
 
 def build_data(x, sources, group_edges):
+    """Assemble a PyG HeteroData with word nodes, one node type per source, and
+    same_group / in_<source> / has_<source> edges."""
     data = HeteroData()
     data["word"].x = x
     data["word", "same_group", "word"].edge_index = group_edges
@@ -185,6 +196,7 @@ def train_embeddings(train_puzzles, x, sources, index, args, seed, eval_puzzles=
 
 
 def matrices(puzzles, emb, index):
+    """Per puzzle, the 16x16 cosine matrix of its words' embeddings (diagonal 1)."""
     out = []
     for record in puzzles:
         ids = [index[w] for w in record["words"]]

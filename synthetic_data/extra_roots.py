@@ -1,3 +1,9 @@
+"""Write the 20 candidate root categories for extra_build.py.
+
+Outputs extra_root_pools.json (input for mpnet.py, which picks four anchors per
+root) and extra_root_specs.json (category name and pool).
+"""
+
 import json
 from pathlib import Path
 D=Path(__file__).parent

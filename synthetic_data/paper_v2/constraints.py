@@ -4,7 +4,9 @@ from itertools import combinations
 
 
 def partition_count(words, memberships, limit=2):
-    """Count up to limit; unknown semantic categories are outside this check."""
+    """Number of ways (capped at limit) to split words into quartets that each lie
+    inside one membership set. 1 means the documented solution is unique;
+    unknown semantic categories are outside this check."""
     positions = {w: i for i, w in enumerate(words)}
     candidates = set()
     for members in memberships:

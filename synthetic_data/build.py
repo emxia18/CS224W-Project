@@ -21,10 +21,13 @@ HERE = Path(__file__).resolve().parent
 
 
 def normalize(value):
+    """NFKC + casefold + collapsed whitespace, for repetition checks."""
     return ' '.join(unicodedata.normalize('NFKC', value).casefold().split())
 
 
 def audit(puzzles):
+    """Structural checks per board plus no repeated word, label, category concept,
+    id or family across boards. Raises ValueError; returns a summary report."""
     words, labels, concepts, ids, families = [], [], [], [], []
     for p in puzzles:
         pid = p['id']
@@ -71,6 +74,9 @@ def audit(puzzles):
 
 
 def assemble(sources, scores):
+    """Build one board per family from saved MPNet selections, editor reviews and
+    difficulty rankings; each board must have a unique partition under its
+    documented category memberships."""
     puzzles = []
     seen_source_ids = set()
     for item in sources['families']:

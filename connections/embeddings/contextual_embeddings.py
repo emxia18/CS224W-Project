@@ -13,6 +13,7 @@ from connections.paths import ROOT
 
 
 def puzzle_key(words):
+    """Order-independent puzzle id: SHA-256 of the sorted word list."""
     return hashlib.sha256(json.dumps(sorted(words), ensure_ascii=False).encode()).hexdigest()
 
 
@@ -31,6 +32,7 @@ def puzzle_text(words):
 
 
 def pool_words(hidden, offsets, spans):
+    """Mean of the token states inside each word's character span, L2-normalized."""
     pooled = []
     for start, end in spans:
         mask = (offsets[:, 0] >= start) & (offsets[:, 1] <= end) & (offsets[:, 1] > offsets[:, 0])
@@ -41,6 +43,8 @@ def pool_words(hidden, offsets, spans):
 
 
 class ContextualCache:
+    """Per-puzzle (16, 768) contextual vectors written by this script's main()."""
+
     def __init__(self, folder):
         folder = Path(folder)
         self.metadata = json.loads((folder / 'metadata.json').read_text())
@@ -52,11 +56,13 @@ class ContextualCache:
             raise ValueError('Expected normalized contextual vectors of shape (puzzles,16,768)')
 
     def validate_split(self, path):
+        """Raise if the split file changed since the cache was built."""
         expected = self.metadata['input_sha256'].get(path.stem)
         if expected != hashlib.sha256(path.read_bytes()).hexdigest():
             raise ValueError(f'Contextual cache missing or stale for {path}; regenerate it')
 
     def lookup(self, words):
+        """(16, 768) vectors for a puzzle, rows in the given word order."""
         entry = self.index[puzzle_key(words)]
         positions = {word: i for i, word in enumerate(entry['words'])}
         return self.vectors[entry['row'], [positions[w] for w in words]]

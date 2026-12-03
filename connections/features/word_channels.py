@@ -31,12 +31,18 @@ class WordTokenizer:
             self.dictionary = cmudict.dict()
 
     def pronunciation_word(self, word):
+        """Lowercase lookup key; drops "(qualifiers)" unless strip_qualifiers=False."""
         word = word.lower().replace('’', "'")
         if self.strip_qualifiers:
             word = re.sub(r'\([^()]*\)', '', word)
         return ' '.join(word.split())
 
     def variants(self, word):
+        """Stress-free phoneme-id sequences for a word (empty list if unknown).
+
+        Multi-word entries missing from CMUdict combine their parts' variants
+        (at most 16 combinations).
+        """
         word = self.pronunciation_word(word)
         variants = self.dictionary.get(word) if self.dictionary is not None else None
         if not variants and self.dictionary is not None:
@@ -57,6 +63,8 @@ class WordTokenizer:
         return result
 
     def encode(self, words, device='cpu'):
+        """Model inputs for one puzzle: padded byte and phoneme tensors, plus
+        orthographic and homophone features when enabled (see QuartetGNN.forward)."""
         chars = [[b + 1 for b in word.lower().encode('utf-8')] for word in words]
         pronunciations = [self.variants(word) for word in words]
         spelling = torch.zeros(len(words), max(1, max(map(len, chars))), dtype=torch.long)
@@ -88,6 +96,7 @@ class SequenceChannel(nn.Module):
         self.project = nn.Linear(hidden * 2 + 48, hidden)
 
     def forward(self, tokens):
+        """(N, L) token ids (0 = padding) -> (N, hidden); all-padding rows give 0."""
         valid = tokens.ne(0)
         embedded = self.embedding(tokens)
         encoded = embedded.transpose(1, 2)
@@ -100,12 +109,19 @@ class SequenceChannel(nn.Module):
 
 
 class WordChannels(nn.Module):
+    """Optional spelling (UTF-8 byte) and pronunciation (phoneme) encoders.
+
+    forward returns a list of (16, hidden) tensors, one per enabled channel;
+    alternate pronunciations are averaged.
+    """
+
     def __init__(self, hidden, spelling=False, pronunciation=False):
         super().__init__()
         self.spelling = SequenceChannel(257, hidden) if spelling else None
         self.pronunciation = SequenceChannel(len(PHONE_IDS) + 2, hidden) if pronunciation else None
 
     def forward(self, inputs):
+        """WordTokenizer.encode output -> list of (16, hidden) channel tensors."""
         channels = []
         if self.spelling is not None:
             channels.append(self.spelling(inputs['spelling']))

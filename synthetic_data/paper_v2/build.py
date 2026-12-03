@@ -18,14 +18,18 @@ ROOT = HERE.parents[1]
 
 
 def read(name):
+    """Load a JSON file from this directory."""
     return json.loads((HERE / name).read_text())
 
 
 def write(name, value):
+    """Write a JSON file to this directory."""
     (HERE / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n')
 
 
 def check_tree(tree):
+    """Validate a family: four disjoint 8-word pools, and distractor anchors that
+    fit the method (false_connection or intentional_overlap)."""
     if len(tree['groups']) != 4:
         raise ValueError(f"{tree['id']}: four groups required")
     used = []
@@ -59,6 +63,8 @@ def check_tree(tree):
 
 
 def assemble(trees, scores):
+    """24 variants per family, one per assignment of difficulty colors to groups;
+    returns (variants, ids of variants duplicating an earlier partition)."""
     variants, duplicate_variants = [], []
     seen = set()
     for tree in trees:
@@ -88,6 +94,8 @@ def assemble(trees, scores):
 
 
 def finalize(trees, variants):
+    """Apply editor and difficulty reviews, quarantine invalid or ambiguous variants,
+    pick one representative per family and write puzzles.json plus a report."""
     edits = read('editor_review.json')
     ranks = read('difficulty_review.json')
     edit_map = edits['groups']
@@ -185,6 +193,7 @@ def finalize(trees, variants):
 
 
 def read_historical():
+    """All real NYT puzzles (data/raw/connections.json), for overlap checks."""
     return json.loads((ROOT / 'data/raw/connections.json').read_text())
 
 

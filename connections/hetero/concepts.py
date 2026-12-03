@@ -15,6 +15,12 @@ import torch
 
 
 class ConceptSource:
+    """A neighbor cache as a binary word x neighbor matrix plus per-neighbor IDF.
+
+    directory holds embeddings.npz / word_to_row.json from build_phrase_cache.py
+    or build_neighbor_cache.py.
+    """
+
     def __init__(self, directory):
         directory = Path(directory)
         self.matrix = (sparse.load_npz(directory / "embeddings.npz") > 0).astype(np.float32).tocsr()
@@ -25,6 +31,7 @@ class ConceptSource:
 
 
 def parse_sources(items):
+    """NAME=DIR strings -> {name: ConceptSource}, in order."""
     sources = {}
     for item in items:
         name, sep, directory = item.partition("=")
@@ -35,11 +42,17 @@ def parse_sources(items):
 
 
 def feature_dim(n_sources, min_count, max_count):
+    """Concept feature width: source one-hot + word-count one-hot + 1 IDF value."""
     return n_sources + (max_count - min_count + 1) + 1
 
 
 def puzzle_concepts(words, sources, min_count=2, max_count=8):
-    """Incidence (C, 16), features (C, F) and source index (C,) for one puzzle."""
+    """Concept nodes for one puzzle.
+
+    Every neighbor linked to min_count..max_count of the 16 words becomes a node.
+    Returns {"incidence": (C, 16) 0/1, "features": (C, F), "kind": (C,) source
+    index}, with C = 0 when no neighbor qualifies.
+    """
     blocks, features, kinds = [], [], []
     n = len(sources)
     for k, source in enumerate(sources.values()):

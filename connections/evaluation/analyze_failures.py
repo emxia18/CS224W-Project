@@ -2,6 +2,11 @@
 
 Answer descriptions are used only AFTER scoring for analysis, never as model input.
 This is a descriptive validation diagnostic, not an independent test evaluation.
+
+category_type() is also imported by compare_embeddings.py and
+combine_similarities.py to break results down by mechanism. main() compares two
+early (MPNet, non-residual) runs; score_run() does not rebuild --residual or
+--similarity models, so use ensemble_runs.py for those.
 """
 
 import argparse
@@ -65,6 +70,10 @@ def category_type(description, puzzle_index, answer_index):
 
 @torch.no_grad()
 def score_run(run_dir):
+    """Rebuild a run's model from best.pt and score every validation puzzle.
+
+    Returns (puzzles, [(scores, predicted quartet ids)], best epoch).
+    """
     checkpoint = torch.load(run_dir / 'best.pt', map_location='cpu', weights_only=True)
     config = checkpoint['config']
     if config.get('overfit') or config.get('val_limit'):
@@ -101,6 +110,7 @@ def score_run(run_dir):
 
 
 def summarize(rows):
+    """Per category: recovered groups, median gold rank, near misses, gains/losses."""
     result = {}
     for name in ('All', *TYPES):
         subset = rows if name == 'All' else [r for r in rows if r['type'] == name]

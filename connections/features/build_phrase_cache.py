@@ -26,7 +26,10 @@ anything.
 
 Output (--output-dir): embeddings.npz (scipy CSR), word_to_row.json,
 partners.json, metadata.json. Use with train_gnn.py / combine_similarities.py
-as --similarity NAME=sparse:DIR.
+as --similarity NAME=phrase:DIR (the final model: a pair links only through
+partners shared by 3-5 of the puzzle's words) or NAME=sparse:DIR (plain cosine,
+tried and not used). The same cache also feeds concept nodes in
+connections/hetero/.
 """
 
 import argparse
@@ -68,6 +71,7 @@ def read_lines(path):
 
 
 def read_keys(path):
+    """Every key (first token per line) of a .vec text file, header skipped."""
     keys = []
     with path.open(encoding="utf-8", errors="replace") as stream:
         first = stream.readline().split()

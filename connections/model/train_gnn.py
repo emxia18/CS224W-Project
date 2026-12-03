@@ -8,9 +8,12 @@ quartets (or, with --loss crf, a partition-level CRF loss), selects the best epo
 on validation, and writes config.json, history.json, best.pt, metrics.json and
 predictions.json to --output-dir.
 
-Best configuration so far (fastText, see results/residual_crf_embeddings.md):
+Final model (fastText + four --similarity sources + wordplay features); the full
+command and expected values are in results/final_model.md:
     python -m connections.model.train_gnn --embedding-dir data/embeddings/fasttext-crawl \
-        --pairwise-features --residual --loss crf --epochs 8 --patience 8 --seed 0
+        --pairwise-features --residual --loss crf --orthographic-features --homophone-features \
+        --similarity wn=max:... --similarity nb=cos:... --similarity pc=phrase:... \
+        --similarity pw=phrase:... --epochs 8 --patience 8 --seed 0
 """
 
 import argparse
@@ -36,6 +39,20 @@ from connections.paths import ROOT
 
 
 def load_puzzles(path, vectors, word_to_row, device, tokenizer=None, contextual=None):
+    """Load a split into model-ready dicts, one per puzzle.
+
+    Each dict has:
+        record          the raw JSON record (words, answers, date, ...)
+        x               (16, dim) frozen word vectors in the record's word order
+        positives       set of the 4 gold quartet indices (into QUARTETS)
+        negatives       sorted list of the other 1,816 quartet indices
+        hard_negatives  negatives sharing 3 words with a gold group
+        word_inputs     WordTokenizer.encode output, or None
+
+    Answers are used only to build labels; `x` depends on the words alone.
+    With `contextual`, node vectors come from a ContextualCache instead of
+    `vectors`/`word_to_row`.
+    """
     if contextual is not None:
         contextual.validate_split(path)
     records = json.loads(path.read_text(encoding="utf-8"))
@@ -76,7 +93,16 @@ def matched_word_overlap(predicted, official):
 
 @torch.no_grad()
 def evaluate(model, puzzles, hint_task="full", hint_seed=12345, decoder="exact"):
-    """Evaluate fixed hints when requested; default is always unassisted."""
+    """Decode every puzzle and score it against the gold partition.
+
+    Returns (metrics, predictions). metrics has mean_correct_groups (0-4),
+    exact_accuracy (fraction of puzzles fully solved), mean_matched_words (0-16,
+    best one-to-one group matching), seconds_per_puzzle and correct_per_puzzle.
+    predictions holds the four decoded quartet indices per puzzle.
+
+    hint_task other than "full" reveals fixed partial groups (training
+    diagnostics only); the default is always unassisted.
+    """
     model.eval()
     decode_fn = DECODERS[decoder]
     hint_rng = random.Random(hint_seed)
@@ -216,6 +242,8 @@ def training_diagnostics(model, puzzles, seed):
 
 
 def main():
+    """Parse flags, load data and features, fit the baseline weights, train, and
+    write config/history/best.pt/metrics/predictions to --output-dir."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/processed")
     parser.add_argument("--embedding-dir", type=Path, default=ROOT / "data/embeddings")
@@ -244,9 +272,11 @@ def main():
     parser.add_argument("--residual", action="store_true",
                         help="Score = a * cosine_sum + learned correction (starts at the cosine baseline)")
     parser.add_argument("--similarity", action="append", default=[], metavar="NAME=KIND:DIR",
-                        help="Extra word-similarity source (cos:DIR single-vector cache, max:DIR "
-                             "sense cache); repeatable. Edge feature, readout statistics and, with "
-                             "--residual, an extra baseline term")
+                        help="Extra word-similarity source, repeatable: cos:DIR single-vector cache, "
+                             "max:DIR sense cache, phrase:DIR or sparse:DIR phrase/neighbor cache, "
+                             "puzzle:DIR precomputed matrices (see features/similarity_channels.py). "
+                             "Edge feature, readout statistics and, with --residual, an extra "
+                             "baseline term")
     parser.add_argument("--loss", choices=("bce", "crf"), default="bce",
                         help="bce: balanced BCE per quartet; crf: log-likelihood of the gold partition "
                              "over all 2,627,625 partitions (uses all 1,820 quartets)")

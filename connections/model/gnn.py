@@ -70,11 +70,46 @@ def quartet_pair_sum(values, groups):
 
 
 def quartet_edge_stats(edges, groups):
+    """Mean/min/max/std over each quartet's six pairs of a (16, 16, C) edge tensor.
+
+    Returns shape (len(groups), 4 * C): the order-invariant pair summary that the
+    readout gets for every extra edge channel (similarity sources, wordplay).
+    """
     pairs = torch.triu_indices(4, 4, offset=1, device=groups.device)
     return feature_stats(edges[groups[:, pairs[0]], groups[:, pairs[1]]])
 
 
 class QuartetGNN(nn.Module):
+    """Score all 1,820 quartets of one 16-word puzzle.
+
+    Pipeline: project frozen word vectors to `hidden` dims, one residual GATv2
+    layer over the puzzle graph (edge features = cosine plus any enabled extra
+    channels), then a Deep Sets readout rho([mean, var] of phi(h) over the four
+    members, plus pair statistics) per quartet.
+
+    Args:
+        hidden, dropout: width of node states and dropout rate.
+        pairwise_features: append mean/min/max/std of the quartet's six input
+            cosines to the readout.
+        hint_features: extra edge channel marking revealed same-group pairs
+            (curriculum only; always zero at evaluation).
+        learned_relations: number of trainable 32-d projections whose cosines
+            become extra edge channels.
+        spelling_features, pronunciation_features: character / phoneme CNNs
+            (features/word_channels.py), added to node states and as edges.
+        orthographic_features: rule-based node and edge features
+            (features/explicit_features.py: anagram, reversal, ...).
+        homophone_features: two edge channels from a HomophoneCache.
+        graph: "complete" (message passing) or "none" (self-loops only, the
+            no-message-passing control with identical parameters).
+        input_dim: dimension of the frozen word vectors.
+        residual: score = a * cosine_sum (+ sum_k b_k * similarity_sum_k) + rho(...),
+            with rho's last layer zero-initialized so the untrained model equals
+            the baseline.
+        extra_similarities: number K of precomputed 16x16 similarity matrices
+            passed to forward() (features/similarity_channels.py).
+    """
+
     def __init__(self, hidden=128, dropout=0.1, pairwise_features=False, hint_features=False,
                  learned_relations=0, spelling_features=False, pronunciation_features=False,
                  orthographic_features=False, homophone_features=False, graph="complete",
@@ -120,6 +155,20 @@ class QuartetGNN(nn.Module):
         self.register_buffer("quartets", torch.tensor(QUARTETS, dtype=torch.long))
 
     def forward(self, x, quartet_ids=None, hints=None, word_inputs=None, similarities=None):
+        """Return one score per quartet.
+
+        Args:
+            x: (16, input_dim) unit-length word vectors, in puzzle order.
+            quartet_ids: optional indices into QUARTETS to score (BCE training
+                with sampled negatives); default all 1,820.
+            hints: optional (16, 16) 0/1 revealed-membership matrix (curriculum).
+            word_inputs: dict from WordTokenizer.encode (needed for spelling,
+                pronunciation, orthographic and homophone features).
+            similarities: (K, 16, 16) extra similarity matrices when
+                extra_similarities=K.
+        Returns:
+            Tensor of shape (len(quartet_ids) or 1820,) of unnormalized scores.
+        """
         # Cached embeddings are unit length, so dot products are cosine similarities.
         source, target = self.edge_index
         edge_attr = (x[source] * x[target]).sum(dim=-1, keepdim=True)
