@@ -77,6 +77,32 @@ class ConceptGraphTest(unittest.TestCase):
         self.assertAlmostEqual(bonus[covered].item(), 1.0, places=5)
         self.assertEqual(int((bonus.abs() > 1e-6).sum()), 1)
 
+    def test_no_message_passing_scores_concepts_from_features_only(self):
+        torch.manual_seed(0)
+        base = QuartetGNN(hidden=16, dropout=0.0, pairwise_features=True, input_dim=8, residual=True)
+        model = ConceptQuartetGNN(base, 8, 1, feature_dim(1, 2, 8), hidden=8, dropout=0.0,
+                                  message_passing=False).eval()
+        torch.nn.init.normal_(model.score[-1].weight)
+        graph = puzzle_concepts(WORDS, self.sources, min_count=2, max_count=8)
+        x = torch.nn.functional.normalize(torch.randn(16, 8), dim=-1)
+        with torch.no_grad():
+            first = model.concept_scores(x, graph)
+            second = model.concept_scores(torch.randn(16, 8), graph)  # other words, same concepts
+        torch.testing.assert_close(first, second)
+        torch.manual_seed(1)
+        full = ConceptQuartetGNN(base, 8, 1, feature_dim(1, 2, 8), hidden=8, dropout=0.0)
+        self.assertEqual([n for n, _ in model.named_parameters()], [n for n, _ in full.named_parameters()])
+
+    def test_idf_reference_keeps_known_values_and_gives_new_neighbors_the_rarest(self):
+        reference, rebuilt = Path(self.tmp.name) / "ref", Path(self.tmp.name) / "new"
+        write_source(reference, [[0, 1, 2, 3], [0, 1]])
+        (reference / "partners.json").write_text(json.dumps(["a", "b"]))
+        write_source(rebuilt, [[0, 1, 2, 3], [0, 1, 2, 3, 4, 5], [4, 5, 6]])
+        (rebuilt / "partners.json").write_text(json.dumps(["a", "b", "new"]))
+        known = ConceptSource(reference).idf
+        source = ConceptSource(rebuilt, idf_reference=reference)
+        np.testing.assert_allclose(source.idf, [known[0], known[1], np.log(16)], rtol=1e-6)
+
 
 class GlobalGraphTest(unittest.TestCase):
     def test_same_group_edges_and_targets_come_only_from_given_puzzles(self):

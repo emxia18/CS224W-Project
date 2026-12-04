@@ -6,6 +6,11 @@ and was **not** evaluated again. Validation has now guided many decisions, so th
 gains below are development numbers, weaker evidence than earlier rounds; a fresh
 test set (newer puzzles) is needed to confirm them.
 
+**Update (2026-12-04):** confirmed on a fresh test split of 613 newer puzzles:
+concept nodes 47.0% vs final model 42.1% (+121 groups, CI [+81, +162]), and
+a no-message-passing control shows most of the gain comes from the concept
+readout, not word ↔ concept message passing. See `results/fresh_test.md`.
+
 **Current development best: per-puzzle heterogeneous graph with concept nodes
 (Option 1).** 198.2 ± 2.5 of 392 validation groups (50.6%), 28.6 ± 1.1 of 98
 puzzles solved, seeds 0–4. Previous: final model 184.6 (test 152.4).

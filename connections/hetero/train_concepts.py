@@ -43,6 +43,9 @@ def main():
     parser.add_argument("--concept-min", type=int, default=2)
     parser.add_argument("--concept-max", type=int, default=8)
     parser.add_argument("--concept-hidden", type=int, default=64)
+    parser.add_argument("--no-concept-message-passing", action="store_true",
+                        help="Control: score each concept from its own features only, "
+                             "skipping the word -> concept -> word passes")
     parser.add_argument("--orthographic-features", action="store_true")
     parser.add_argument("--homophone-features", action="store_true")
     parser.add_argument("--homophone-cache", type=Path, default=ROOT / "data/embeddings/homophones")
@@ -105,7 +108,8 @@ def main():
     rng_state = torch.get_rng_state()
     model = ConceptQuartetGNN(base, vectors.shape[1], max(len(sources), 1),
                               feature_dim(max(len(sources), 1), args.concept_min, args.concept_max),
-                              args.concept_hidden, args.dropout)
+                              args.concept_hidden, args.dropout,
+                              message_passing=not args.no_concept_message_passing)
     torch.set_rng_state(rng_state)
     calibration = ("base.residual_scale", "base.similarity_scales")
     optimizer = torch.optim.AdamW(

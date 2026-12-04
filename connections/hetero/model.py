@@ -6,6 +6,11 @@ word -> concept -> word -> concept, with separate weights per concept source
 sum_c s_c * [concept c links all four of its words]: the "one hidden category
 explains exactly these four words" signal, which pairwise similarities cannot
 express. The score head starts at zero, so the untrained model equals the base.
+
+message_passing=False is the control for the graph: each concept is scored from
+its own features only (source, number of puzzle words linked, rarity), with no
+word -> concept -> word passes, so the readout reduces to the fixed rule "a
+concept of this type linked to all four words raises the quartet's score".
 """
 
 import torch
@@ -16,11 +21,15 @@ from torch.nn import functional as F
 class ConceptQuartetGNN(nn.Module):
     """QuartetGNN + per-puzzle concept nodes (see module docstring)."""
 
-    def __init__(self, base, input_dim, n_sources, concept_features, hidden=64, dropout=0.1):
+    def __init__(self, base, input_dim, n_sources, concept_features, hidden=64, dropout=0.1,
+                 message_passing=True):
         """base: a residual QuartetGNN; n_sources: number of concept relation types;
-        concept_features: hetero.concepts.feature_dim(...); hidden: concept width."""
+        concept_features: hetero.concepts.feature_dim(...); hidden: concept width;
+        message_passing=False scores concepts from their own features only (control).
+        All parameters are created either way, so initialization is identical."""
         super().__init__()
         self.base = base
+        self.message_passing = message_passing
         self.word_in = nn.Linear(input_dim, hidden)
         self.concept_in = nn.Linear(concept_features, hidden)
         self.word_to_concept = nn.Parameter(torch.empty(2, n_sources, hidden, hidden))
@@ -48,6 +57,9 @@ class ConceptQuartetGNN(nn.Module):
         Messages are degree-normalized sums with one weight matrix per source
         (relation type), in three hops: word -> concept -> word -> concept.
         """
+        if not self.message_passing:
+            concepts = self.dropout(F.relu(self.concept_in(graph["features"])))
+            return self.score(self.dropout(concepts)).squeeze(-1)
         incidence, kind = graph["incidence"], graph["kind"]
         concept_degree = incidence.sum(1, keepdim=True).clamp(min=1)
         word_degree = incidence.sum(0).clamp(min=1).unsqueeze(-1)

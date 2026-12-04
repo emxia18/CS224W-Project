@@ -19,10 +19,17 @@ residual + CRF. **Test split (evaluated once): 152.4 ± 1.9 of 392 groups
 untrained fastText cosine (+40.4, 95% CI [+19.0, +61.4]). Validation: 184.6 ±
 2.7 (47.1%). Exact steps and values: [`results/final_model.md`](results/final_model.md).
 
-**Development best (validation only, not test-evaluated):** the final model + a
-ConceptNet similarity + a **per-puzzle heterogeneous graph with concept nodes**:
-**198.2 ± 2.5 of 392 validation groups (50.6%), 28.6 of 98 solved.** See
-[`results/thematic_and_hetero.md`](results/thematic_and_hetero.md).
+**Best model:** the final model + a ConceptNet similarity + a **per-puzzle
+heterogeneous graph with concept nodes**: 198.2 ± 2.5 of 392 validation groups
+(50.6%). See [`results/thematic_and_hetero.md`](results/thematic_and_hetero.md).
+
+**Fresh test split (613 puzzles published after the dataset, scored once):**
+concept-node model **47.0%** of 2,452 groups (164.4 puzzles solved) vs final model
+42.1% and fastText cosine 25.9%. Concept nodes beat the final model by +121
+groups (95% CI [+81, +162]). A new control without word ↔ concept message
+passing gets 46.4%: **most of the concept gain comes from the group-level readout,
+not from message passing** (+16.4, CI [−11.6, +45.6]). See
+[`results/fresh_test.md`](results/fresh_test.md).
 
 **Standalone notebook:** [`connections_gnn.ipynb`](connections_gnn.ipynb) downloads the data,
 builds every feature, trains and evaluates the final model and the concept-node model in one
@@ -38,6 +45,7 @@ expected values and caveats.
 
 | Round | What was added | Result (validation unless noted) | Write-up |
 |---|---|---|---|
+| 6. Fresh test + concept control | 613 puzzles after the dataset (`data/fresh_test.py`, `data/overlay_caches.py`, `evaluation/fresh_test.py`); `--no-concept-message-passing` in `hetero/train_concepts.py` | **Fresh test: concepts 47.0%, final 42.1%**; concept gain mostly from the readout, not message passing | [`fresh_test.md`](results/fresh_test.md) |
 | 5. Thematic knowledge + heterogeneous graphs | ConceptNet and Wiktionary neighbor caches (`features/build_neighbor_cache.py`); **Option 1:** per-puzzle graph with concept nodes (`hetero/train_concepts.py`); **Option 2:** one global word–concept graph trained by link prediction (`hetero/global_graph.py`) | Option 1: **198.2** (dev best). Option 2: **negative result**, no gain over its input features | [`thematic_and_hetero.md`](results/thematic_and_hetero.md) |
 | 4. Final model + test | Wikipedia-title phrases, wordplay features; seed ensembling (`evaluation/ensemble_runs.py`); synthetic data split (`data/add_synthetic.py`); `--holdout` | 184.6; **test 152.4 (38.9%)**, run once | [`final_model.md`](results/final_model.md) |
 | 3. Phrase completion | `features/build_phrase_cache.py`; `phrase:` similarities | 174.0 | [`similarity_sources.md`](results/similarity_sources.md) |
@@ -45,9 +53,11 @@ expected values and caveats.
 | 1. Residual scorer + CRF | `--residual`, `--loss crf`, fastText | 116.8 | [`residual_crf_embeddings.md`](results/residual_crf_embeddings.md) |
 
 **Conventions:**
-- **The test split is spent.** It was used once, for the frozen final model.
-  Report anything new on validation, and treat small validation gains with
-  caution: validation has guided many decisions.
+- **Both test splits are spent.** The original test split was used once, for
+  the frozen final model; the fresh split (puzzles after 2025-03-24) was used
+  once, for the four frozen models in `results/fresh_test.md`. Report anything
+  new on validation, and treat small validation gains with caution: validation
+  has guided many decisions. A new test needs puzzles published after 2026-12-04.
 - **New model families live in `connections/hetero/`,** separate from
   `connections/model/`. `hetero/train_concepts.py` reproduces `train_gnn.py`
   identically when given no concept sources.
@@ -115,6 +125,12 @@ What we've learned so far:
     with training-history edges learns nothing beyond its input features (pair
     AUC 0.782 vs 0.780): a global embedding cannot express puzzle-specific context
     (see `results/thematic_and_hetero.md`).
+12. **On 613 fresh puzzles, the gains replicate, but the concept gain is the
+    readout, not message passing.** Final model 42.1%, concept nodes 47.0%;
+    training adds +164 groups over the untrained score (CI clear of zero, unlike
+    the old 98-puzzle test). Scoring concepts from their own features, with no
+    word ↔ concept message passing, keeps 47 of the 64 groups concept nodes add
+    over their base (see `results/fresh_test.md`).
 
 The residual scorer, CRF loss and extra similarity sources are flags in
 `train_gnn.py` (`--residual`, `--loss crf`, `--similarity`), and any embedding
@@ -395,8 +411,8 @@ puzzle-contextual embeddings (`--contextual-dir`), and a hint curriculum
 
 ## Next steps
 
-1. **Get newer puzzles** (about 600 have been published since the dataset ends)
-   for a fresh test set; validation is too reused to confirm the 198.2 result.
+1. ~~Get newer puzzles for a fresh test set~~ done (`results/fresh_test.md`):
+   the concept-node model holds up (47.0% on 613 fresh puzzles).
 2. **Combine Options 1 and 2:** learn concept embeddings on the global graph and
    use them as features for the per-puzzle concept nodes.
 3. Pop-culture groups (NBA legends, car models, HBO shows) are still mostly

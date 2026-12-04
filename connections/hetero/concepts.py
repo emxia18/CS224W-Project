@@ -19,25 +19,44 @@ class ConceptSource:
 
     directory holds embeddings.npz / word_to_row.json from build_phrase_cache.py
     or build_neighbor_cache.py.
+
+    idf_reference: optional directory of the same source built over another
+    vocabulary (the cache a model was trained with). IDF values are then taken
+    from it by neighbor label (partners.json), so a cache rebuilt to cover new
+    puzzle words gives the trained model the same concept features for every
+    neighbor it already knew; neighbors absent from the reference get the
+    rarest value, log(reference words / 1).
     """
 
-    def __init__(self, directory):
+    def __init__(self, directory, idf_reference=None):
         directory = Path(directory)
         self.matrix = (sparse.load_npz(directory / "embeddings.npz") > 0).astype(np.float32).tocsr()
         self.rows = json.loads((directory / "word_to_row.json").read_text())
-        frequency = np.asarray(self.matrix.sum(axis=0)).ravel()
-        self.idf = np.log(self.matrix.shape[0] / np.maximum(frequency, 1)).astype(np.float32)
+        self.idf = self._idf(self.matrix)
+        if idf_reference is not None:
+            reference = ConceptSource(idf_reference)
+            known = dict(zip(json.loads((Path(idf_reference) / "partners.json").read_text()), reference.idf))
+            rarest = np.float32(np.log(reference.matrix.shape[0]))
+            labels = json.loads((directory / "partners.json").read_text())
+            self.idf = np.array([known.get(label, rarest) for label in labels], dtype=np.float32)
         self.directory = str(directory)
 
+    @staticmethod
+    def _idf(matrix):
+        frequency = np.asarray(matrix.sum(axis=0)).ravel()
+        return np.log(matrix.shape[0] / np.maximum(frequency, 1)).astype(np.float32)
 
-def parse_sources(items):
-    """NAME=DIR strings -> {name: ConceptSource}, in order."""
+
+def parse_sources(items, idf_references=None):
+    """NAME=DIR strings -> {name: ConceptSource}, in order.
+
+    idf_references: optional {name: DIR} of reference caches (see ConceptSource)."""
     sources = {}
     for item in items:
         name, sep, directory = item.partition("=")
         if not sep or name in sources:
             raise ValueError(f"Expected unique NAME=DIR, got {item!r}")
-        sources[name] = ConceptSource(directory)
+        sources[name] = ConceptSource(directory, (idf_references or {}).get(name))
     return sources
 
 

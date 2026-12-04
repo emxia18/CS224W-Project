@@ -7,3 +7,5 @@ data/model_cache/
 data/vectors/
 .venv/
 runs/
+data/processed_fresh/
+data/embeddings-fresh/

@@ -1,5 +1,16 @@
 # Synthetic Connections candidates
 
+## What the training experiment used (checked 2026-12-03)
+
+`python -m connections.data.add_synthetic` appends **51 boards** to the 456 real
+training puzzles: the 30 boards of `paper_v2/puzzles.json` (one per family: 15
+false-connection, 15 intentional-overlap) plus the 22 boards now in
+`puzzles.json` (ids `fc-01` … `io-15`, from the `fresh_*` / `extra_*` scripts),
+minus `fc-01`, whose four groups repeat an earlier board. The 688 difficulty
+variants were not used. Result: no effect (185.0 vs 185.4 for the same caches
+without them; `results/final_model.md`). Note that `puzzles.json` no longer
+matches the "eight puzzles" described under "Original batch" below.
+
 ## Current batch: paper_v2
 
 The closer implementation is in [`paper_v2/`](paper_v2/METHODS.md): 15
